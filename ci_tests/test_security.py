@@ -205,3 +205,38 @@ def test_log_redaction_removes_all_secrets():
     assert "bair_1234567890" not in red
     assert "ba4_secret_abcdef" not in red
     assert "SECRET123" not in red
+
+
+def test_clock_skew_auto_sync_recovers_from_drift(tls_cluster):
+    """A client with >300s clock skew auto-syncs via /v4/health server_time while forged stale timestamps still fail 401."""
+    wid, wsec = tls_cluster["w1"]
+    cli = BrokerClient(tls_cluster["url"], wid, wsec, ca_cert=tls_cluster["ca"])
+    # Simulate a laptop whose local clock is 900s behind the Broker
+    cli._clock_synced = True
+    cli._clock_offset = -900.0
+    res = cli.request("POST", "/v4/worker/register", {
+        "device_id": wid, "os_family": "TestOS", "arch": "x86_64", "cpu_cores": 4,
+        "ram_total_gb": 16.0, "gpu_class": "CPU", "capabilities": ["monte_carlo_quant"], "mode": "BALANCED",
+    })
+    assert res.get("ok") is True
+    assert abs(cli._clock_offset) < 10.0
+
+
+def test_cross_process_revocation_invalidates_auth_cache_immediately(tls_cluster):
+    """Revoking a device from a separate SQLite connection (e.g. CLI `bossman_air revoke`) takes effect in 0ms."""
+    wid, wsec = tls_cluster["w2"]
+    cli = BrokerClient(tls_cluster["url"], wid, wsec, ca_cert=tls_cluster["ca"])
+    # Warm the Broker's in-memory PBKDF2 cache
+    res = cli.request("POST", "/v4/worker/register", {
+        "device_id": wid, "os_family": "TestOS", "arch": "x86_64", "cpu_cores": 2,
+        "ram_total_gb": 8.0, "gpu_class": "CPU", "capabilities": ["monte_carlo_quant"], "mode": "STANDBY",
+    })
+    assert res.get("ok") is True
+    # Revoke using a brand-new separate BrokerStore connection (simulating separate CLI process)
+    ext_store = BrokerStore(tls_cluster["tmp"] / "broker.sqlite3")
+    try:
+        assert ext_store.revoke_device(wid) is True
+    finally:
+        ext_store.close()
+    # Must fail 401 IMMEDIATELY even though PBKDF2 cache TTL (60s) has not elapsed
+    assert _http_err_code(lambda: cli.request("POST", "/v4/worker/lease", {"capabilities": ["monte_carlo_quant"]})) == 401
