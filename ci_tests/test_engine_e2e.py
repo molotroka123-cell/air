@@ -19,8 +19,8 @@ def test_sharded_e2e_pause_enforcement_and_autonomous_utility(tmp_path: Path):
     ca = srv.pki_files["ca_cert"]
     try:
         m = MasterCoordinator(srv.url, "master-1", m_sec, tmp_path / "master.sqlite3", ca_cert=ca, autonomous_enabled=True, autonomous_budget_tasks=2)
-        w1 = WorkerNode(broker_url=srv.url, device_id="worker-1", device_secret=w1_sec, spool_db=tmp_path / "w1.sqlite3", ca_cert=ca, mode="BALANCED", max_workers_cap=2)
-        w2 = WorkerNode(broker_url=srv.url, device_id="worker-2", device_secret=w2_sec, spool_db=tmp_path / "w2.sqlite3", ca_cert=ca, mode="BALANCED", max_workers_cap=2)
+        w1 = WorkerNode(broker_url=srv.url, device_id="worker-1", device_secret=w1_sec, spool_db=tmp_path / "w1.sqlite3", ca_cert=ca, mode="BALANCED", max_workers_cap=1)
+        w2 = WorkerNode(broker_url=srv.url, device_id="worker-2", device_secret=w2_sec, spool_db=tmp_path / "w2.sqlite3", ca_cert=ca, mode="BALANCED", max_workers_cap=1)
 
         # Register both workers
         assert w1.step_once()["action"] == "idle"
