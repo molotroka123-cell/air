@@ -40,8 +40,8 @@ def test_sharded_e2e_pause_enforcement_and_autonomous_utility(tmp_path: Path):
         assert sub["ok"] and sub["shards"] == 2
         ev1 = w1.step_once()
         ev2 = w2.step_once()
-        assert ev1["action"] == "executed" and ev1["delivered"] is True
-        assert ev2["action"] == "executed" and ev2["delivered"] is True
+        assert ev1["action"] == "executed" and ev1["delivered"] is True, f"ev1={ev1}"
+        assert ev2["action"] == "executed" and ev2["delivered"] is True, f"ev2={ev2}"
 
         verified = m.poll_and_verify_once()
         assert len(verified) == 2 and all(v["verified"] for v in verified)
@@ -123,7 +123,7 @@ def test_durable_spool_and_lease_expiration_recovery(tmp_path: Path):
 
             w2 = WorkerNode(broker_url=srv2.url, device_id="worker-2", device_secret=w2_sec, spool_db=tmp_path / "w2.sqlite3", ca_cert=ca, mode="BALANCED", max_workers_cap=2)
             ev2 = w2.step_once()
-            assert ev2["action"] == "executed" and ev2["delivered"] is True
+            assert ev2["action"] == "executed" and ev2["delivered"] is True, f"ev2={ev2}"
             w2.stop()
         finally:
             srv2.stop()
