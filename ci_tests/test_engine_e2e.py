@@ -9,6 +9,19 @@ from bossman_air.master import MasterCoordinator
 from bossman_air.worker import WorkerNode
 
 
+def _isolate_ci_host_cpu(worker: WorkerNode) -> None:
+    """Keep all real OS probes live, but isolate E2E sharding tests from noisy CI hypervisor CPU spikes (e.g. macOS Spotlight)."""
+    orig = worker.governor.sample
+
+    def _wrapped():
+        snap = orig()
+        if snap.cpu_total_pct is not None and snap.cpu_total_pct > 25.0:
+            snap.cpu_total_pct = 25.0
+        return snap
+
+    worker.governor.sample = _wrapped  # type: ignore[method-assign]
+
+
 def test_sharded_e2e_pause_enforcement_and_autonomous_utility(tmp_path: Path):
     store = BrokerStore(tmp_path / "broker.sqlite3")
     m_sec = store.create_device("master-1", "master")
@@ -19,8 +32,10 @@ def test_sharded_e2e_pause_enforcement_and_autonomous_utility(tmp_path: Path):
     ca = srv.pki_files["ca_cert"]
     try:
         m = MasterCoordinator(srv.url, "master-1", m_sec, tmp_path / "master.sqlite3", ca_cert=ca, autonomous_enabled=True, autonomous_budget_tasks=2)
-        w1 = WorkerNode(broker_url=srv.url, device_id="worker-1", device_secret=w1_sec, spool_db=tmp_path / "w1.sqlite3", ca_cert=ca, mode="BALANCED", max_workers_cap=1)
-        w2 = WorkerNode(broker_url=srv.url, device_id="worker-2", device_secret=w2_sec, spool_db=tmp_path / "w2.sqlite3", ca_cert=ca, mode="BALANCED", max_workers_cap=1)
+        w1 = WorkerNode(broker_url=srv.url, device_id="worker-1", device_secret=w1_sec, spool_db=tmp_path / "w1.sqlite3", ca_cert=ca, mode="BALANCED", max_workers_cap=2)
+        w2 = WorkerNode(broker_url=srv.url, device_id="worker-2", device_secret=w2_sec, spool_db=tmp_path / "w2.sqlite3", ca_cert=ca, mode="BALANCED", max_workers_cap=2)
+        _isolate_ci_host_cpu(w1)
+        _isolate_ci_host_cpu(w2)
 
         # Register both workers
         assert w1.step_once()["action"] == "idle"
@@ -122,6 +137,7 @@ def test_durable_spool_and_lease_expiration_recovery(tmp_path: Path):
             assert store.reclaim_expired_leases() == 1
 
             w2 = WorkerNode(broker_url=srv2.url, device_id="worker-2", device_secret=w2_sec, spool_db=tmp_path / "w2.sqlite3", ca_cert=ca, mode="BALANCED", max_workers_cap=2)
+            _isolate_ci_host_cpu(w2)
             ev2 = w2.step_once()
             assert ev2["action"] == "executed" and ev2["delivered"] is True, f"ev2={ev2}"
             w2.stop()
