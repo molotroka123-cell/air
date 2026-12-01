@@ -1,0 +1,135 @@
+name: Bossman Air v4.0 — Real 3-OS Virtual Machine Verification
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  vm-bug-hunt:
+    name: Real VM (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+
+    steps:
+      - name: Checkout zero-secret release repo
+        uses: actions/checkout@v4
+
+      - name: Set up clean Python 3.12 (ZERO third-party packages initially)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Phase 1 — Clean-Room Zero-Dependency Verification (NO psutil, NO cryptography)
+        shell: python
+        run: |
+          import json, os, platform, re, shutil, subprocess, sys, tempfile, zipfile
+          from pathlib import Path
+
+          # Verify zero-secret scan on Bossman-Air-v4.0-Release.zip
+          zf = zipfile.ZipFile("Bossman-Air-v4.0-Release.zip")
+          pats = [re.compile(r"bair_[A-Za-z0-9_\-]{12,}"), re.compile(r"ba4_[A-Za-z0-9_\-]{16,}"), re.compile(r"100\.99\.244\.36"), re.compile(r"192\.168\.0\.36"), re.compile(r"tail0f845b")]
+          for info in zf.infolist():
+              if info.filename.endswith((".png", ".jpg", ".ico")):
+                  continue
+              txt = zf.read(info).decode("utf-8", errors="ignore")
+              for pat in pats:
+                  assert not pat.search(txt), f"LEAK {pat.pattern} in {info.filename}"
+          print("ZERO_SECRET_ZIP_SCAN_OK:", len(zf.namelist()), "files")
+
+          with tempfile.TemporaryDirectory() as td:
+              tp = Path(td)
+              app_dir = tp / "unpacked"
+              zf.extractall(app_dir)
+              env = os.environ.copy()
+              env["PYTHONPATH"] = str(app_dir)
+              env["BOSSMAN_AIR_NO_SPLASH"] = "1"
+
+              # Confirm pure stdlib imports work with ZERO pip packages!
+              for mod in ("bossman_air.worker", "bossman_air.cli", "bossman_air.math_engine", "bossman_air.governor", "bossman_air.security", "bossman_air.splash"):
+                  subprocess.check_call([sys.executable, "-c", f"import {mod}"], env=env)
+              print("ZERO_DEP_IMPORTS_OK on", platform.system(), platform.machine())
+
+              # Confirm pure stdlib ResourceGovernor RAM + Power + Mode probes work natively on this OS VM!
+              code = (
+                  "from bossman_air.governor import ResourceGovernor; "
+                  "g = ResourceGovernor(mode='BALANCED'); "
+                  "s = g.sample(); d = g.evaluate(s); "
+                  "print('GOV_SAMPLE:', s.ram_total_gb, s.ram_free_gb, s.power_source, d.allow_compute, d.recommended_workers, d.reason); "
+                  "assert s.ram_total_gb > 0 and s.ram_free_gb > 0"
+              )
+              subprocess.check_call([sys.executable, "-c", code], env=env)
+
+              # Confirm template placeholder guard exits cleanly with code 2
+              r_t = subprocess.run(
+                  [sys.executable, "-m", "bossman_air", "worker", "--config", str(app_dir / "installers" / "config.worker.template.json"), "--no-ui", "--no-splash"],
+                  env=env, capture_output=True, text=True,
+              )
+              assert r_t.returncode == 2, f"Expected exit 2 on template, got {r_t.returncode}: {r_t.stdout} {r_t.stderr}"
+
+              # OS-native installer + autostart artifact validation
+              sysname = platform.system()
+              if sysname == "Windows":
+                  inst_dir = tp / "WinInst"
+                  subprocess.check_call([
+                      "powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+                      str(app_dir / "installers" / "install_windows.ps1"),
+                      "-Install", "-EnableAutostart", "-InstallDir", str(inst_dir), "-PythonExe", sys.executable,
+                  ])
+                  subprocess.check_call([
+                      "powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+                      str(app_dir / "installers" / "install_windows.ps1"),
+                      "-DisableAutostart", "-InstallDir", str(inst_dir), "-PythonExe", sys.executable,
+                  ])
+                  subprocess.check_call([
+                      "powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+                      str(app_dir / "installers" / "install_windows.ps1"),
+                      "-Uninstall", "-InstallDir", str(inst_dir), "-PythonExe", sys.executable,
+                  ])
+                  assert not inst_dir.exists()
+                  print("WINDOWS_VM_INSTALL_DISABLE_UNINSTALL_OK")
+              elif sysname == "Darwin":
+                  inst_dir = tp / "MacInst"
+                  env_m = env.copy()
+                  env_m["BOSSMAN_AIR_DIR"] = str(inst_dir)
+                  subprocess.check_call(["bash", str(app_dir / "installers" / "install_macos.sh"), "install"], env=env_m)
+                  # Generate launchd plist dry-run & validate XML strictly with Apple's native plutil -lint!
+                  env_m["PYTHONPATH"] = str(inst_dir)
+                  subprocess.check_call([
+                      sys.executable, "-m", "bossman_air", "service", "install",
+                      "--state-dir", str(inst_dir / "state"), "--config", str(inst_dir / "state" / "worker_config.json"),
+                      "--consent", "--dry-run",
+                  ], env=env_m)
+                  subprocess.check_call(["plutil", "-lint", str(inst_dir / "state" / "ai.bossman.air.worker.v4.plist")])
+                  subprocess.check_call(["bash", str(app_dir / "installers" / "install_macos.sh"), "uninstall"], env=env_m)
+                  assert not inst_dir.exists()
+                  print("MACOS_VM_INSTALL_PLUTIL_LINT_UNINSTALL_OK")
+              else:
+                  inst_dir = tp / "LinInst"
+                  env_l = env.copy()
+                  env_l["BOSSMAN_AIR_DIR"] = str(inst_dir)
+                  subprocess.check_call(["bash", str(app_dir / "installers" / "install_linux.sh"), "install"], env=env_l)
+                  env_l["PYTHONPATH"] = str(inst_dir)
+                  subprocess.check_call([
+                      sys.executable, "-m", "bossman_air", "service", "install",
+                      "--state-dir", str(inst_dir / "state"), "--config", str(inst_dir / "state" / "worker_config.json"),
+                      "--consent", "--dry-run",
+                  ], env=env_l)
+                  unit_p = inst_dir / "state" / "bossman-air-worker-v4.service"
+                  assert unit_p.is_file() and "NoNewPrivileges=true" in unit_p.read_text()
+                  subprocess.check_call(["bash", str(app_dir / "installers" / "install_linux.sh"), "uninstall"], env=env_l)
+                  assert not inst_dir.exists()
+                  print("LINUX_VM_INSTALL_SYSTEMD_UNINSTALL_OK")
+
+      - name: Phase 2 — Full 29-Test Security, Math, Governor, E2E & Reboot Suite on Real VM
+        run: |
+          python -m pip install --quiet pytest cryptography psutil
+          python -c "import zipfile; zipfile.ZipFile('Bossman-Air-v4.0-Release.zip').extractall('ci_app')"
+          python -c "import shutil; shutil.copytree('ci_tests', 'ci_app/tests'); shutil.copytree('ci_tools', 'ci_app/tools')"
+          python -m pytest -v ci_app/tests
+        env:
+          PYTHONPATH: ci_app
+          BOSSMAN_AIR_NO_SPLASH: "1"

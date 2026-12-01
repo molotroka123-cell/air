@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Bossman Air v4.0 — Скачать в 1 клик (macOS / Windows / Linux)</title>
+  <style>
+    :root { --bg:#050814; --card:#0d1428; --border:#1e2b4d; --accent:#38bdf8; --green:#10b981; --text:#e2e8f0; --muted:#94a3b8; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body {
+      background: radial-gradient(circle at 20% 10%, rgba(56,189,248,.18), transparent 36%),
+                  radial-gradient(circle at 80% 15%, rgba(16,185,129,.14), transparent 38%),
+                  var(--bg);
+      color:var(--text);
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,system-ui,sans-serif;
+      min-height:100vh; line-height:1.55; padding:28px 16px 56px;
+    }
+    .wrap { max-width:960px; margin:0 auto; }
+    .hero {
+      background:linear-gradient(145deg, rgba(13,20,40,.96), rgba(15,23,42,.9));
+      border:1px solid var(--border); border-radius:22px; padding:32px 28px;
+      box-shadow:0 24px 60px rgba(0,0,0,.55); margin-bottom:20px; text-align:center;
+    }
+    .pill {
+      display:inline-block; background:rgba(16,185,129,.15); border:1px solid rgba(16,185,129,.4);
+      color:#6ee7b7; border-radius:999px; padding:5px 14px; font-size:12px; font-weight:800; margin-bottom:14px;
+    }
+    h1 { font-size:clamp(30px, 4.5vw, 46px); font-weight:900; letter-spacing:-.8px; margin-bottom:10px; }
+    h1 span { color:var(--accent); }
+    .lead { color:var(--muted); font-size:15px; max-width:680px; margin:0 auto 24px; }
+    .os-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:14px; margin-bottom:18px; }
+    .os-card {
+      background:#0b1224; border:1px solid var(--border); border-radius:16px; padding:22px 18px;
+      display:flex; flex-direction:column; align-items:center; text-align:center; transition:transform .15s, border-color .15s;
+    }
+    .os-card:hover, .os-card.rec { border-color:var(--accent); transform:translateY(-2px); box-shadow:0 12px 30px rgba(56,189,248,.16); }
+    .os-icon { font-size:34px; margin-bottom:8px; }
+    .os-name { font-size:18px; font-weight:800; margin-bottom:4px; }
+    .os-sub { font-size:12px; color:var(--muted); margin-bottom:14px; }
+    .btn {
+      display:inline-block; width:100%; background:linear-gradient(135deg, #0284c7, #2563eb);
+      color:#fff; text-decoration:none; font-weight:800; font-size:14px; padding:12px 16px;
+      border-radius:11px; transition:opacity .15s;
+    }
+    .btn:hover { opacity:.92; }
+    .btn.green { background:linear-gradient(135deg, #059669, #10b981); }
+    .steps { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:14px; margin-bottom:18px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:18px; }
+    .num { display:inline-block; width:26px; height:26px; line-height:26px; text-align:center; border-radius:50%; background:#0284c7; color:#fff; font-weight:800; font-size:13px; margin-bottom:8px; }
+    .card h3 { font-size:15px; margin-bottom:6px; }
+    .card p { font-size:13px; color:#cbd5e1; }
+    .mini { text-align:center; font-size:12px; color:var(--muted); margin-top:16px; }
+    .mini a { color:var(--accent); text-decoration:none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <div class="pill">● BOSSMAN AIR v4.0 • 1 КЛИК • БЕЗ ТЕРМИНАЛА • 0% ЛАГОВ</div>
+      <h1>Скачать <span>Bossman Air</span></h1>
+      <p class="lead">
+        Скачай архив для своей ОС, нажми 1 файл — вставь код <code>PAIR-...</code> из Telegram-пульта и закрой окно.
+        Программа сама включит автозагрузку, уйдёт в тихий фон (0.0% CPU в простое, не работает на батарее) и покажет фирменное фото на 2 секунды при коннекте.
+      </p>
+
+      <div class="os-grid">
+        <div class="os-card" id="card-win">
+          <div class="os-icon">🪟</div>
+          <div class="os-name">Windows</div>
+          <div class="os-sub">Запуск: клик по <b>Bossman Air.bat</b><br>Без прав админа • авто-Python 3.12</div>
+          <a class="btn" href="./Bossman-Air-Windows.zip" download>⬇ Скачать для Windows</a>
+        </div>
+        <div class="os-card" id="card-mac">
+          <div class="os-icon">🍎</div>
+          <div class="os-name">macOS</div>
+          <div class="os-sub">Apple Silicon &amp; Intel<br>Запуск: <b>Bossman Air.command</b> (launchd)</div>
+          <a class="btn" href="./Bossman-Air-macOS.zip" download>⬇ Скачать для macOS</a>
+        </div>
+        <div class="os-card" id="card-lin">
+          <div class="os-icon">🐧</div>
+          <div class="os-name">Linux</div>
+          <div class="os-sub">Ubuntu / Debian / Fedora<br>Запуск: <b>start_bossman_air.sh</b> (systemd)</div>
+          <a class="btn" href="./Bossman-Air-Linux.zip" download>⬇ Скачать для Linux</a>
+        </div>
+      </div>
+
+      <div class="mini">
+        Нужен полный универсальный архив? <a href="./Bossman-Air-v4.0-Release.zip" download>Скачать Bossman-Air-v4.0-Release.zip (Win + macOS + Linux)</a>
+      </div>
+    </div>
+
+    <div class="steps">
+      <div class="card">
+        <div class="num">1</div>
+        <h3>Скачай и распакуй</h3>
+        <p>Нажми кнопку своей ОС выше и распакуй архив в любую папку (после подключения архив можно удалить).</p>
+      </div>
+      <div class="card">
+        <div class="num">2</div>
+        <h3>Запусти в 1 клик</h3>
+        <p>Открой <b>Bossman Air</b> двойным кликом, вставь одноразовый код <code>PAIR-...</code> из Telegram-пульта и нажми «Подключить».</p>
+      </div>
+      <div class="card">
+        <div class="num">3</div>
+        <h3>Навсегда в фоне без лагов</h3>
+        <p>Появится фото на 2 сек → автозакрытие. Дальше автозагрузка после перезагрузки и тихая работа (0.0% CPU в простое, пауза при играх/батарее). Управление: <code>http://127.0.0.1:8791</code>.</p>
+      </div>
+    </div>
+
+    <div class="mini">🔒 Zero-Secret Release: в архивах нет токенов и IP Master • Индивидуальный ключ на каждый ноутбук</div>
+  </div>
+  <script>
+    const ua = navigator.userAgent.toLowerCase();
+    const id = ua.includes('mac') ? 'card-mac' : (ua.includes('win') ? 'card-win' : 'card-lin');
+    const el = document.getElementById(id);
+    if (el) { el.classList.add('rec'); el.querySelector('.btn').classList.add('green'); }
+  </script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "broker_url": "https://REPLACE_WITH_BROKER_DOMAIN:8792",
+  "device_id": "REPLACE_WITH_UNIQUE_DEVICE_ID",
+  "device_secret": "REPLACE_WITH_PER_DEVICE_ENROLLED_SECRET",
+  "ca_cert": "",
+  "mode": "STANDBY",
+  "turbo_allowed": false,
+  "allow_battery_compute": false,
+  "max_workers_cap": 4,
+  "poll_interval_sec": 2.0,
+  "local_ui_port": 8791,
+  "autostart_enabled": false,
+  "show_splash_on_connect": true,
+  "splash_duration_ms": 2000
+}
