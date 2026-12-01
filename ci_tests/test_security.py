@@ -240,3 +240,24 @@ def test_cross_process_revocation_invalidates_auth_cache_immediately(tls_cluster
         ext_store.close()
     # Must fail 401 IMMEDIATELY even though PBKDF2 cache TTL (60s) has not elapsed
     assert _http_err_code(lambda: cli.request("POST", "/v4/worker/lease", {"capabilities": ["monte_carlo_quant"]})) == 401
+
+
+def test_single_instance_guard_prevents_duplicate_worker(tls_cluster):
+    """If a worker is already serving /state on local_ui_port, a second run_forever() exits cleanly without crash."""
+    wid, wsec = tls_cluster["w1"]
+    w1 = WorkerNode(
+        broker_url=tls_cluster["url"], device_id=wid, device_secret=wsec,
+        spool_db=tls_cluster["tmp"] / "w1_si.sqlite3", ca_cert=tls_cluster["ca"], mode="STANDBY",
+    )
+    port = w1.start_local_ui(0)
+    try:
+        w2 = WorkerNode(
+            broker_url=tls_cluster["url"], device_id=wid, device_secret=wsec,
+            spool_db=tls_cluster["tmp"] / "w2_si.sqlite3", ca_cert=tls_cluster["ca"],
+            mode="STANDBY", local_ui_port=port,
+        )
+        # Must return immediately without blocking or raising OSError
+        w2.run_forever(max_jobs=1)
+        w2.stop()
+    finally:
+        w1.stop()
